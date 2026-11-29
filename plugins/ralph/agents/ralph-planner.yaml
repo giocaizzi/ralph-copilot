@@ -1,0 +1,19 @@
+# Overrides for harnesses that do not read agents/ralph-planner.md as-is (make build).
+copilot:
+  tools:
+    - vscode
+    - execute
+    - read
+    - agent
+    - edit
+    - search
+    - web
+    - todo
+    - skill
+  handoffs:
+    - label: "Start Ralph Loop"
+      agent: "ralph-coordinator"
+      prompt: "PRD is ready. Begin Ralph loop execution. Read PRD.md and PROGRESS.md, and orchestrate ralph-executor and ralph-reviewer subagents until all tasks complete."
+      send: false
+codex:
+  model_reasoning_effort: medium
