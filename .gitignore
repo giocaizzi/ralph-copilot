@@ -1,4 +1,5 @@
-{"message":"Not Found","documentation_url":"https://docs.github.com/rest/repos/contents#get-repository-content","status":"404"}
+# Dependencies
+node_modules/
 
 # AI coding agents: personal and machine state (shared config is tracked)
 .claude/settings.local.json
