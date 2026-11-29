@@ -1,0 +1,23 @@
+{
+  "name": "ralph",
+  "version": "2.0.0",
+  "description": "Ralph loop autonomous agent and skill plugin for Claude Code, Copilot CLI, VS Code, Codex, opencode, pi, OMP and Antigravity",
+  "author": {
+    "name": "giocaizzi",
+    "url": "https://github.com/giocaizzi"
+  },
+  "repository": "https://github.com/giocaizzi/ralph-copilot",
+  "license": "MIT",
+  "keywords": [
+    "agents",
+    "autonomous",
+    "claude-code",
+    "copilot-cli",
+    "loop",
+    "ralph",
+    "skills"
+  ],
+  "agents": [
+    "./.generated/copilot/"
+  ]
+}

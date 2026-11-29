@@ -1,0 +1,14 @@
+# Overrides for harnesses that do not read agents/ralph-planner.md as-is (make build).
+copilot:
+  tools:
+    - vscode
+    - execute
+    - read
+    - agent
+    - edit
+    - search
+    - web
+    - todo
+    - skill
+codex:
+  model_reasoning_effort: medium
