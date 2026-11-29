@@ -16,7 +16,7 @@ Filesystem state (`PRD.md`, `PROGRESS.md`) and `git log` are the sole source of 
 1. **Read current state.** Inspect `PROGRESS.md`, `PRD.md`, and `git log -10 --oneline` to determine completed tasks, active work, and blockers.
 2. **Select ready tasks.** Pick incomplete tasks whose `Dependencies` are all marked complete and verified.
 3. **Dispatch `ralph-executor`.**
-   - **Parallel fan-out**: when multiple ready tasks have strictly disjoint `Target Files`, dispatch one `ralph-executor` subagent per task in parallel (each works in its own isolated worktree).
+   - **Parallel fan-out**: when multiple ready tasks have strictly disjoint `Target Files`, dispatch one `ralph-executor` subagent per task in parallel (using isolated worktrees where the harness supports `isolation: worktree`, or file-disjoint edits in the shared checkout otherwise).
    - **Serial execution**: when ready tasks share files, touch shared state, or omit `Target Files`, dispatch one `ralph-executor` at a time.
    - Pass each executor its task ID, acceptance criteria, target files, verification commands, and any relevant notes from `PROGRESS.md`.
 4. **Integrate and review.** For each executor commit (integrating worktree commits cleanly onto the working branch when fanned out):

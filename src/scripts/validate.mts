@@ -38,7 +38,7 @@ const FRONTMATTER_RE = /^---\r?\n([\s\S]*?)\r?\n---/;
 const KEBAB = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 /** The agentskills.io spec budgets about 100 tokens of metadata per skill, and Claude Code's listing budget drops long descriptions first. */
 const MAX_SKILL_DESCRIPTION = 400;
-const DOCS_POINTER = /(?<![\w/:.-])((?:\.\.\/)*)docs\/([\w./-]*)/g;
+const DOCS_POINTER = /(?<![\w/:.-])((?:\.\.?\/)*)docs\/([\w./-]*)/g;
 const SKILL_TEXT = new Set([".md", ".mjs", ".sh", ".ps1", ".py"]);
 
 export class Reporter {
@@ -391,7 +391,14 @@ export function checkMarketplace(
     if (!existsSync(manifestPath)) {
       continue;
     }
-    const manifest = loadJson(manifestPath);
+    let manifest: Record<string, unknown>;
+    try {
+      manifest = loadJson(manifestPath);
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e);
+      r.fail(`${relPosix(repoRoot, manifestPath)}: invalid JSON: ${msg}`);
+      continue;
+    }
     if (entry.version !== manifest.version) {
       r.fail(
         `version drift for ${repr(name)}: marketplace.json=${repr(entry.version)} vs plugin.json=${repr(manifest.version)}`,
@@ -564,13 +571,14 @@ export function checkVscode(r: Reporter, repoRoot: string = REPO_ROOT): void {
         const text = readFileSync(skillMd, "utf-8");
         const frontMatch = FRONTMATTER_RE.exec(text);
         const front = frontMatch?.[1];
+        let parsedFront: unknown = null;
         if (front === undefined) {
           errors.push(
             `skills/${skillDir}: missing YAML frontmatter between --- lines`,
           );
         } else {
           try {
-            YAML.parse(front);
+            parsedFront = YAML.parse(front);
           } catch (exc) {
             const firstLine =
               exc instanceof Error
@@ -583,11 +591,11 @@ export function checkVscode(r: Reporter, repoRoot: string = REPO_ROOT): void {
         }
         const descriptionError = skillDescriptionError(skillDir, front);
         if (descriptionError !== null) errors.push(descriptionError);
-        const nameMatch = /^name:\s*['"]?([^'"\r\n]+?)['"]?\s*$/m.exec(
-          front ?? text,
-        );
-        const name = nameMatch?.[1];
-        if (name !== skillDir || !KEBAB.test(name)) {
+        const name =
+          isRecord(parsedFront) && typeof parsedFront.name === "string"
+            ? parsedFront.name
+            : undefined;
+        if (name === undefined || name !== skillDir || !KEBAB.test(name)) {
           errors.push(
             `skills/${skillDir}: name ${repr(name)} must be kebab-case and equal the directory`,
           );

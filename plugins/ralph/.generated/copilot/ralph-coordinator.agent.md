@@ -11,9 +11,6 @@ tools:
 - web
 - todo
 - skill
-agents:
-- ralph-executor
-- ralph-reviewer
 ---
 
 # Ralph Loop Coordinator
@@ -36,7 +33,7 @@ Read `PROGRESS.md`, `PRD.md`, and `git log -10 --oneline`. Identify completed ta
 
 Find incomplete tasks whose `Dependencies` are all marked complete and verified.
 
-- **Parallel dispatch:** When two or more ready tasks declare strictly disjoint `Target Files`, dispatch one `ralph-executor` subagent per task in parallel. Each executor runs in its own isolated worktree and returns its commit SHA and branch/worktree info.
+- **Parallel dispatch:** When two or more ready tasks declare strictly disjoint `Target Files`, dispatch one `ralph-executor` subagent per task in parallel. Where the harness supports `isolation: worktree` (such as Claude Code), each executor runs in its own isolated worktree and returns its commit SHA and branch/worktree info; on harnesses that share the checkout, strictly disjoint `Target Files` prevent file conflicts while commits are coordinated sequentially.
 - **Serial dispatch:** When ready tasks share files, touch shared config/state, or omit `Target Files`, dispatch one `ralph-executor` at a time.
 
 ### 3. Dispatch `ralph-executor`

@@ -104,4 +104,4 @@ _None yet_
 
 1. Save `PRD.md` and `PROGRESS.md` at the repository root and confirm the repo is a git repository.
 2. Present a brief summary of the task graph (including which tasks are file-disjoint and eligible for parallel execution).
-3. Let the user review and refine the plan; when approved, hand off to `ralph-coordinator` (or `/ralph-loop`).
+3. Let the user review and refine the plan; once approved, instruct them to start the loop with `/ralph-loop` or by invoking `ralph-coordinator`.

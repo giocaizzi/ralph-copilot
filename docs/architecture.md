@@ -20,68 +20,97 @@ The `ralph` plugin ships two skills and four agents so every harness gets both a
 |---|---|---|
 | `ralph-plan` | Skill | Guides requirement discovery and writes `PRD.md` + `PROGRESS.md` (directly or by delegating to `ralph-planner`). |
 | `ralph-loop` | Skill | Runs the autonomous task loop (directly or by delegating to `ralph-coordinator`). |
-| `ralph-planner` | Agent | Interactive planner: clarifies ambiguity, inspects the codebase, produces `PRD.md` + `PROGRESS.md`, and offers the `Start Ralph Loop` handoff. |
+| `ralph-planner` | Agent | Interactive planner: clarifies ambiguity, inspects the codebase, and produces `PRD.md` + `PROGRESS.md`. |
 | `ralph-coordinator` | Agent | Loop orchestrator: reads `PRD.md` + `PROGRESS.md`, computes ready tasks, dispatches `ralph-executor` and `ralph-reviewer`, tracks review rounds, and emits `<promise>COMPLETE</promise>`. |
 | `ralph-executor` | Agent | Fresh-context implementer: executes one task, runs the local verification gate, updates `PROGRESS.md`, commits, and returns a concise summary. |
 | `ralph-reviewer` | Agent | Independent verifier: inspects the diff against `PRD.md`, executes the verification gate itself, adds an x-failing test proof on behavioral failures, and returns `PASS` or `FAIL`. |
 
 ## `PRD.md` format
 
-`PRD.md` lives at the workspace root (or the path agreed during planning) and defines the verification gate and every atomic task. A well-formed task is small enough to complete in a single fresh context and names its target files explicitly so the coordinator can tell whether two tasks are file-disjoint.
+`PRD.md` lives at the workspace root (or the path agreed during planning) and defines the technical constraints, verification gate, and every atomic task. A well-formed task is small enough to complete in a single fresh context and names its target files explicitly so the coordinator can tell whether two tasks are file-disjoint.
 
 ```markdown
-# PRD — Rate Limiting for acme/app
+# Feature: Rate Limiting for acme/app
 
-## Verification Gate
-- Command: `make check` (lint + typecheck + unit tests)
+## Overview
+
+Add configurable token-bucket rate limiting and HTTP middleware for acme/app.
+
+## Success Criteria
+
+- [ ] All tasks pass `ralph-reviewer` verification
+- [ ] Full repository verification gate passes (`make check`)
+
+## Technical Constraints
+
+- Language / runtime: TypeScript / Node 22
+- Verification gate: `make check-fast` (full gate: `make check`)
+- Key conventions: use fake clocks in unit tests; no real sleeps
 
 ## Tasks
 
 ### Task-001: Add in-memory token bucket limiter
-- **Status:** pending
-- **Depends on:** none
-- **Files:** `src/rate-limit/bucket.ts`, `tests/rate-limit/bucket.test.ts`
-- **Acceptance criteria:**
-  - Enforces configurable burst and refill rate per key.
-  - Unit tests cover refill, burst exhaustion, and clock boundaries without real sleeps.
-  - `make check` passes.
+
+- **Dependencies**: None
+- **Target Files**: `src/rate-limit/bucket.ts`, `tests/rate-limit/bucket.test.ts`
+- **Acceptance Criteria**:
+  - [ ] Enforces configurable burst and refill rate per key
+  - [ ] Unit tests cover refill, burst exhaustion, and clock boundaries without real sleeps
+- **Verification Commands**:
+  - `make check-fast`
 
 ### Task-002: Wire rate-limit middleware into HTTP router
-- **Status:** pending
-- **Depends on:** Task-001
-- **Files:** `src/http/middleware/rate-limit.ts`, `src/http/router.ts`, `tests/http/rate-limit.test.ts`
-- **Acceptance criteria:**
-  - Returns HTTP `429` with `Retry-After` header when a client exceeds its quota.
-  - Existing routes preserve status codes when under limit.
-  - `make check` passes.
+
+- **Dependencies**: Task-001
+- **Target Files**: `src/http/middleware/rate-limit.ts`, `src/http/router.ts`, `tests/http/rate-limit.test.ts`
+- **Acceptance Criteria**:
+  - [ ] Returns HTTP `429` with `Retry-After` header when a client exceeds its quota
+  - [ ] Existing routes preserve status codes when under limit
+- **Verification Commands**:
+  - `make check-fast`
+
+## Architecture Notes
+
+- Shared `TokenBucket` instance is injected into the HTTP router middleware.
+
+## Out of Scope
+
+- Distributed Redis-backed rate limiting
 ```
 
 Key fields used by the loop:
 
-- **Verification Gate:** The exact command (`make check`, `npm test`, `pytest`, etc.) that both `ralph-executor` and `ralph-reviewer` must run.
+- **Technical Constraints (`Verification gate`):** The repository gate (`make check-fast`, `make check`, `pytest`, etc.) that both `ralph-executor` and `ralph-reviewer` run.
 - **Task ID (`Task-XXX`):** Referenced in `PROGRESS.md`, review feedback, and the commit subject trailer `[Task-XXX]`.
-- **Depends on:** Task IDs that must pass review before this task becomes eligible.
-- **Files:** Expected files to create or edit; governs whether tasks can run in parallel.
-- **Acceptance criteria:** Objective, testable conditions the reviewer checks against the diff and gate output.
+- **Dependencies:** Task IDs that must pass review before this task becomes eligible (`None` if independent).
+- **Target Files:** Expected files to create or edit; governs whether tasks can run in parallel.
+- **Acceptance Criteria:** Objective, testable conditions the reviewer checks against the diff and gate output.
+- **Verification Commands:** Exact commands to prove the task works.
 
 ## `PROGRESS.md` format
 
-`PROGRESS.md` is initialized by `ralph-planner` and updated after every completed task (and after review fixes). Because each subagent starts with a clean context, `PROGRESS.md` carries forward only high-signal facts:
+`PROGRESS.md` is initialized by `ralph-planner` (or `/ralph-plan`) and updated after every completed task (and after review fixes). Because each subagent starts with a clean context, `PROGRESS.md` carries forward only high-signal facts:
 
 ```markdown
-# Progress
+# Progress Log
 
-## Codebase Notes
-- Verification gate: `make check`
-- HTTP tests use an in-memory fake clock in `tests/helpers/clock.ts`.
+## Completed
 
-## Task Log
+- [x] Task-001: Add in-memory token bucket limiter (commit: `a1b2c3d`, review: PASS round 1)
 
-### Task-001 — Completed
-- **Commit:** `a1b2c3d` (`feat(rate-limit): add token bucket limiter [Task-001]`)
-- **Gate:** `make check` passed (42 tests)
-- **Review:** PASS (round 1)
-- **Notes:** Exported `TokenBucket` from `src/rate-limit/bucket.ts`; middleware in Task-002 can inject the shared clock.
+## Current Iteration
+
+- Iteration: 2
+- Working on: Task-002: Wire rate-limit middleware into HTTP router
+- Started: 2026-11-29T10:15:00Z
+
+## Blockers
+
+- None
+
+## Notes
+
+- Task-001 (`a1b2c3d`): Exported `TokenBucket` from `src/rate-limit/bucket.ts` (`make check-fast` passed, 42 tests). Middleware in Task-002 can inject the shared fake clock from `tests/helpers/clock.ts`.
 ```
 
 Keeping entries concise prevents `PROGRESS.md` from bloating future contexts while preserving architectural discoveries, file paths, and non-obvious constraints.
@@ -118,12 +147,12 @@ Verification is decoupled from implementation so the agent that wrote the code n
 
 The four agents map to distinct reasoning and speed profiles:
 
-| Agent | Role profile | Default effort | Rationale |
-|---|---|---|---|
-| `ralph-planner` | Reasoning / planning | `high` / `medium` | Decomposition quality determines the reliability of the entire loop. |
-| `ralph-coordinator` | Orchestration / planning | `medium` | Schedules tasks, checks file disjointness, routes review findings, enforces retry caps. |
-| `ralph-executor` | Routine implementation | `medium` | Focused edits inside a well-scoped task with an explicit verification gate. |
-| `ralph-reviewer` | Independent verification | `medium` / `high` | Catches subtle regressions, missing acceptance criteria, and writes failing test proofs. |
+| Agent | Role profile | Claude model | Default effort | Rationale |
+|---|---|---|---|---|
+| `ralph-planner` | Reasoning / planning | `opus` | `medium` | Decomposition quality determines the reliability of the entire loop. |
+| `ralph-coordinator` | Orchestration / planning | `opus` | `medium` | Schedules tasks, checks file disjointness, routes review findings, enforces retry caps. |
+| `ralph-executor` | Routine implementation | `sonnet` | `medium` | Focused edits inside a well-scoped task with an explicit verification gate. |
+| `ralph-reviewer` | Independent verification | `sonnet` | `medium` | Catches regressions, verifies acceptance criteria, runs the gate, and writes failing test proofs. |
 
 Harnesses consume these tiers differently: Claude Code reads `model` and `effort` directly from `agents/<name>.md`; Codex CLI reads `model_reasoning_effort` from `.generated/codex/<name>.toml`; Copilot CLI, VS Code Copilot, opencode, pi, OMP, and Antigravity inherit the active session model (or user-configured per-agent overrides). See [compatibility.md](compatibility.md) for the exact per-harness mapping.
 

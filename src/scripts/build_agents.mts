@@ -28,6 +28,7 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
+  rmSync,
   writeFileSync,
 } from "node:fs";
 import { basename, dirname, join, relative, resolve } from "node:path";
@@ -427,6 +428,50 @@ export function buildAntigravityManifest(
 
 // --------------------------------------------------------------------------- main
 
+function prunePluginGenerated(
+  pluginDir: string,
+  agentNames: Set<string>,
+  check: boolean,
+  repoRoot: string,
+): boolean {
+  const genDir = join(pluginDir, GENERATED);
+  if (!existsSync(genDir)) {
+    return true;
+  }
+  const hasHooks = existsSync(join(pluginDir, "hooks", "hooks.json"));
+  const expectedByDir: Record<string, Set<string>> = {
+    copilot: new Set([...agentNames].map((n) => `${n}.agent.md`)),
+    codex: new Set([
+      ...[...agentNames].map((n) => `${n}.toml`),
+      ...(hasHooks ? ["hooks.json"] : []),
+    ]),
+    opencode: new Set([...agentNames].map((n) => `${n}.md`)),
+    antigravity: new Set([...agentNames].map((n) => `${n}.md`)),
+  };
+
+  let ok = true;
+  for (const [sub, expected] of Object.entries(expectedByDir)) {
+    const subDir = join(genDir, sub);
+    if (!existsSync(subDir)) {
+      continue;
+    }
+    for (const entry of readdirSync(subDir, { withFileTypes: true })) {
+      if (!expected.has(entry.name)) {
+        const fullPath = join(subDir, entry.name);
+        const rel = relative(repoRoot, fullPath);
+        if (check) {
+          console.error(`  OUT OF SYNC (stale): ${rel}`);
+          ok = false;
+        } else {
+          rmSync(fullPath, { recursive: true, force: true });
+          console.log(`  removed: ${rel}`);
+        }
+      }
+    }
+  }
+  return ok;
+}
+
 export function run(
   argv: string[] = process.argv.slice(2),
   repoRoot: string = REPO_ROOT,
@@ -448,14 +493,20 @@ export function run(
     .sort();
 
   const agents: string[] = [];
+  const agentsByPlugin = new Map<string, Set<string>>();
   for (const plugin of plugins) {
+    const names = new Set<string>();
     const agentsDir = join(plugin, "agents");
     if (existsSync(agentsDir)) {
       const agentFiles = readdirSync(agentsDir, { withFileTypes: true })
         .filter((d) => d.isFile() && d.name.endsWith(".md"))
-        .map((d) => join(agentsDir, d.name));
+        .map((d) => {
+          names.add(basename(d.name, ".md"));
+          return join(agentsDir, d.name);
+        });
       agents.push(...agentFiles);
     }
+    agentsByPlugin.set(plugin, names);
   }
   agents.sort();
 
@@ -466,6 +517,12 @@ export function run(
   let okAgents = true;
   for (const p of agents) {
     if (!buildAgent(p, check, repoRoot)) {
+      okAgents = false;
+    }
+  }
+  for (const plugin of plugins) {
+    const names = agentsByPlugin.get(plugin) ?? new Set<string>();
+    if (!prunePluginGenerated(plugin, names, check, repoRoot)) {
       okAgents = false;
     }
   }

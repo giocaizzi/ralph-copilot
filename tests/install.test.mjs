@@ -112,9 +112,7 @@ void test("prune ignores path traversal entries in the record file", () => {
         rmSync(outer, { recursive: true, force: true });
     }
 });
-void test("prune ignores '.' and empty entries in the record file instead of wiping target dir", {
-    todo: "xfail: install.mts prune must check isInside(dir, join(dir, rel)) instead of only '..'",
-}, () => {
+void test("prune ignores '.' and empty entries in the record file instead of wiping target dir", () => {
     const pluginsRoot = makeFixturePlugins();
     const dir = mkdtempSync(join(tmpdir(), "ralph-install-dot-"));
     try {

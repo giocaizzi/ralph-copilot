@@ -184,9 +184,7 @@ void test("checkNativeValidator: skips cleanly without failing when claude is no
         rmSync(root, { recursive: true, force: true });
     }
 });
-void test("checkMarketplace: reports invalid plugin.json via Reporter instead of throwing", {
-    todo: "xfail: validate.mts checkMarketplace calls loadJson(manifestPath) without try/catch",
-}, () => {
+void test("checkMarketplace: reports invalid plugin.json via Reporter instead of throwing", () => {
     const root = mkdtempSync(join(tmpdir(), "ralph-validate-bad-plugin-"));
     try {
         mkdirSync(join(root, ".claude-plugin"), { recursive: true });
@@ -210,9 +208,7 @@ void test("checkMarketplace: reports invalid plugin.json via Reporter instead of
         rmSync(root, { recursive: true, force: true });
     }
 });
-void test("checkSkillsSelfContained: flags ./docs/ relative pointers as well as docs/ and ../docs/", {
-    todo: "xfail: validate.mts DOCS_POINTER negative lookbehind skips ./docs/ pointers",
-}, () => {
+void test("checkSkillsSelfContained: flags ./docs/ relative pointers as well as docs/ and ../docs/", () => {
     const root = mkdtempSync(join(tmpdir(), "ralph-validate-dot-docs-"));
     try {
         mkdirSync(join(root, "docs"), { recursive: true });

@@ -118,10 +118,11 @@ export function install(harness, dir = targetDir(harness), options = {}) {
     }
     const before = readRecord(record);
     for (const rel of before) {
-        if (!now.includes(rel) && !rel.split(/[\\/]/).includes("..")) {
-            rmSync(join(dir, rel), { recursive: true, force: true });
+        const target = join(dir, rel);
+        if (!now.includes(rel) && isInside(dir, target)) {
+            rmSync(target, { recursive: true, force: true });
             // Remove the parent directories the prune left empty, up to (not including) dir.
-            for (let parent = dirname(join(dir, rel)); isInside(dir, parent); parent = dirname(parent)) {
+            for (let parent = dirname(target); isInside(dir, parent); parent = dirname(parent)) {
                 try {
                     rmdirSync(parent);
                 }

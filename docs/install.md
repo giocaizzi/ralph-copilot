@@ -40,6 +40,7 @@ copilot plugin install ralph@ralph-copilot
 ### Update
 ```bash
 copilot plugin marketplace update ralph-copilot
+copilot plugin update ralph@ralph-copilot
 ```
 
 ### Verify
@@ -120,7 +121,7 @@ make -C ~/.local/share/ralph-copilot install HARNESS=opencode
 ```
 
 ### Verify
-- Confirm `~/.config/opencode/skills/ralph-{plan,loop}/SKILL.md` exist (`node scripts/install.mjs --check opencode`).
+- Confirm `~/.config/opencode/skills/ralph-{plan,loop}/SKILL.md` exist (`node ~/.local/share/ralph-copilot/scripts/install.mjs --check opencode`).
 - Run `opencode debug agents` and confirm `ralph-planner`, `ralph-coordinator`, `ralph-executor`, and `ralph-reviewer` are listed.
 
 ---

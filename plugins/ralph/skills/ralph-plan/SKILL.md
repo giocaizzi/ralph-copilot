@@ -67,9 +67,11 @@ Turn requirements into a `PRD.md` and `PROGRESS.md` pair that autonomous `ralph-
 
 _None yet_
 
-## In Progress
+## Current Iteration
 
-- None
+- Iteration: 0
+- Working on: Not started
+- Started: N/A
 
 ## Blockers
 

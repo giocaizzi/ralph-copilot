@@ -270,6 +270,17 @@ void test("run: builds and checks a full plugin tree", () => {
     assert.equal(run(["--check"], root), false);
     assert.equal(run([], root), true);
     assert.equal(run(["--check"], root), true);
+
+    // Deleting an authored agent marks its generated files stale in --check and prunes them on build
+    rmSync(agentPath);
+    assert.equal(run(["--check"], root), false);
+    assert.equal(run([], root), true);
+    assert.equal(run(["--check"], root), true);
+    assert.ok(
+      !existsSync(
+        join(root, "plugins", "ralph", ".generated", "codex", "planner.toml"),
+      ),
+    );
   } finally {
     rmSync(root, { recursive: true, force: true });
   }

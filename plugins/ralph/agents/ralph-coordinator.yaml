@@ -10,8 +10,5 @@ copilot:
     - web
     - todo
     - skill
-  agents:
-    - ralph-executor
-    - ralph-reviewer
 codex:
   model_reasoning_effort: medium

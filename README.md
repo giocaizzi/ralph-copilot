@@ -32,9 +32,9 @@ sequenceDiagram
 
     U->>P: Requirements
     P->>FS: Write PRD.md + PROGRESS.md
-    P-->>U: Handoff: Start Ralph Loop (or /ralph-loop)
+    P-->>U: Plan ready (run /ralph-loop or invoke ralph-coordinator)
 
-    U->>C: Start /ralph-loop
+    U->>C: Start /ralph-loop (or ralph-coordinator)
 
     loop Until all tasks complete
         C->>FS: Read PRD.md + PROGRESS.md
@@ -81,7 +81,7 @@ sequenceDiagram
 
 | Agent | Role |
 |---|---|
-| `ralph-planner` | Interactive planner that breaks requirements into atomic, verifiable tasks in `PRD.md`, initializes `PROGRESS.md`, and offers the `Start Ralph Loop` handoff. |
+| `ralph-planner` | Interactive planner that breaks requirements into atomic, verifiable tasks in `PRD.md` and initializes `PROGRESS.md`. |
 | `ralph-coordinator` | Orchestrator that reads `PRD.md` and `PROGRESS.md`, schedules serial or parallel file-disjoint tasks, drives the 2-round review loop, and signals `<promise>COMPLETE</promise>`. |
 | `ralph-executor` | Fresh-context implementer that completes one task, runs the repository's local verification gate, updates `PROGRESS.md`, and creates a Conventional Commit (`feat(scope): ... [Task-XXX]`). |
 | `ralph-reviewer` | Independent verifier that runs the verification gate, inspects the diff against `PRD.md` acceptance criteria, writes an x-failing test proof on `FAIL`, and returns a `PASS`/`FAIL` verdict. |
@@ -127,7 +127,7 @@ Full install, update, local checkout development, and verification instructions:
    ```
    Review the generated `PRD.md` and edit tasks, file scopes, or acceptance criteria if needed.
 
-2. **Start the autonomous loop** with `/ralph-loop` (or click the **Start Ralph Loop** handoff to `ralph-coordinator`):
+2. **Start the autonomous loop** with `/ralph-loop` (or invoke the `ralph-coordinator` agent):
    ```text
    /ralph-loop
    ```
