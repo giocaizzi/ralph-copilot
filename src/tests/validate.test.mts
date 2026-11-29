@@ -290,3 +290,64 @@ void test("checkNativeValidator: skips cleanly without failing when claude is no
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+void test(
+  "checkMarketplace: reports invalid plugin.json via Reporter instead of throwing",
+  {
+    todo: "xfail: validate.mts checkMarketplace calls loadJson(manifestPath) without try/catch",
+  },
+  () => {
+    const root = mkdtempSync(join(tmpdir(), "ralph-validate-bad-plugin-"));
+    try {
+      mkdirSync(join(root, ".claude-plugin"), { recursive: true });
+      mkdirSync(join(root, "plugins", "ralph", ".claude-plugin"), {
+        recursive: true,
+      });
+      writeFileSync(
+        join(root, "plugins", "ralph", ".claude-plugin", "plugin.json"),
+        "{invalid json",
+      );
+      writeFileSync(
+        join(root, ".claude-plugin", "marketplace.json"),
+        JSON.stringify({
+          name: "ralph-copilot",
+          plugins: [
+            { name: "ralph", source: "./plugins/ralph", version: "2.0.0" },
+          ],
+        }),
+      );
+      const r = new Reporter();
+      assert.doesNotThrow(() => {
+        checkMarketplace(r, root);
+      });
+      assert.ok(r.errors.some((e) => e.includes("invalid JSON")));
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
+
+void test(
+  "checkSkillsSelfContained: flags ./docs/ relative pointers as well as docs/ and ../docs/",
+  {
+    todo: "xfail: validate.mts DOCS_POINTER negative lookbehind skips ./docs/ pointers",
+  },
+  () => {
+    const root = mkdtempSync(join(tmpdir(), "ralph-validate-dot-docs-"));
+    try {
+      mkdirSync(join(root, "docs"), { recursive: true });
+      writeFileSync(join(root, "docs", "guide.md"), "# Guide\n");
+      const skillDir = join(root, "plugins", "ralph", "skills", "ralph-loop");
+      mkdirSync(skillDir, { recursive: true });
+      writeFileSync(
+        join(skillDir, "SKILL.md"),
+        "See [guide](./docs/guide.md)\n",
+      );
+      const bad = new Reporter();
+      checkSkillsSelfContained(bad, root);
+      assert.equal(bad.errors.length, 1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  },
+);
