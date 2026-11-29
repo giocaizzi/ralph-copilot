@@ -1,0 +1,36 @@
+{
+  "name": "ralph-copilot",
+  "version": "2.0.0",
+  "private": true,
+  "packageManager": "npm@11.19.1",
+  "description": "pi package: the ralph-copilot skills and agents for autonomous Ralph loop development. Install with `pi install git:github.com/giocaizzi/ralph-copilot`.",
+  "keywords": [
+    "pi-package",
+    "ralph-loop",
+    "copilot",
+    "claude-code",
+    "agents",
+    "skills"
+  ],
+  "scripts": {
+    "build:typescript": "tsc --project tsconfig.build.json",
+    "typecheck": "tsc --project tsconfig.json",
+    "lint:typescript": "eslint src --ext .mts --max-warnings=0",
+    "format": "prettier --write \"src/**/*.mts\" package.json tsconfig.json tsconfig.build.json .prettierrc.json",
+    "format:check": "prettier --check \"src/**/*.mts\" package.json tsconfig.json tsconfig.build.json .prettierrc.json"
+  },
+  "pi": {
+    "skills": [
+      "./plugins/*/skills"
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "26.6.6",
+    "eslint": "10.14.0",
+    "eslint-plugin-import-x": "4.18.1",
+    "prettier": "3.9.10",
+    "typescript": "6.0.3",
+    "typescript-eslint": "8.72.1",
+    "yaml": "2.9.1"
+  }
+}
