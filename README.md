@@ -2,9 +2,9 @@
 
 <img src="assets/ralph-copilot.png" height="200" alt="Ralph Copilot">
 
-# Copilot Ralph Loop
+# Ralph Loop
 
-**Autonomous coding loop for GitHub Copilot, built from four custom agents.**
+**Autonomous coding loop plugin for Claude Code, GitHub Copilot CLI, VS Code Copilot, Codex CLI, opencode, pi, OMP and Antigravity.**
 
 [![CI](https://github.com/giocaizzi/ralph-copilot/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/giocaizzi/ralph-copilot/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
@@ -13,146 +13,157 @@
 
 ---
 
-A lightweight Copilot implementation of the autonomous agent loop [**Ralph Wiggum as a "software engineer"** pattern by Geoffrey Huntley](https://ghuntley.com/ralph/), using custom agents with automatic handoffs.
+A cross-harness implementation of Geoffrey Huntley's [**Ralph Wiggum as a "software engineer"**](https://ghuntley.com/ralph/) pattern, packaged as a standard plugin with skills and specialized agents.
 
-Based on only four `agent.md` markdown files, this pattern enables an **autonomous coding loop** with **fresh context every iteration**, using the filesystem as memory and `git` for version control.
+**Ralph Loop = Fresh context + Filesystem memory (`PRD.md` & `PROGRESS.md`) + Git versioning**
 
-## What is Ralph Loop?
+Instead of letting a single long conversation accumulate stale context, the Ralph Loop plans once into `PRD.md` and `PROGRESS.md`, then iterates through atomic tasks using fresh subagent contexts. Every task is implemented, checked against the repository's own verification gate, committed with a Conventional Commit, and verified independently by a gate-running reviewer before the loop advances.
 
-**Ralph loop = Fresh context + Filesystem memory & Git versioning**
-
-An autonomous coding pattern where:
-
-0. User provides requirements to a `RalphPlanner` agent, which creates a `PRD.md` with a list of specific tasks and a file to track progress `PROGRESS.md`
-1. User reviews `PRD.md` and starts the loop with `RalphCoordinator` agent who dispatches tasks to `RalphExecutor` agents.
-2. `RalphExecutor` agent picks a task from `PRD.md`
-3. Executes it with **fresh context**, code is tested and quality checks ensured
-4. `git` commits and updates `PROGRESS.md`
-5. Code is reviewed by `RalphReviewer`
-6. Loops until all tasks complete
-
-### Execution Flow
+## Execution Flow
 
 ```mermaid
 sequenceDiagram
-    participant H as 👤 User
-    participant P as 🤖 Planner
-    participant C as 🤖 Coordinator
-    participant E as 🤖 Executor
-    participant R as 🤖 Reviewer
-    participant FS as 📝 Filesystem
+    participant U as User
+    participant P as ralph-planner (/ralph-plan)
+    participant C as ralph-coordinator (/ralph-loop)
+    participant E as ralph-executor
+    participant R as ralph-reviewer
+    participant FS as Filesystem & Git
 
-    H->>P: Requirements
+    U->>P: Requirements
     P->>FS: Write PRD.md + PROGRESS.md
-    P-->>H: Handoff button: Start Ralph Loop
+    P-->>U: Handoff: Start Ralph Loop (or /ralph-loop)
 
-    H->>C: Start loop
+    U->>C: Start /ralph-loop
 
     loop Until all tasks complete
         C->>FS: Read PRD.md + PROGRESS.md
-        C->>+E: Spawn subagent (task + criteria)
-        E->>FS: Read PRD.md + PROGRESS.md
-        E->>E: Implement task
-        E->>+R: Spawn subagent (verify task)
-        R->>FS: Read code + acceptance criteria
-        R-->>-E: Verdict (pass / fail + notes)
-        E->>FS: Update PROGRESS.md
-        E->>FS: git commit
+        C->>+E: Dispatch task (parallel if file-disjoint, else serial)
+        E->>FS: Implement task & run local verification gate
+        E->>FS: Update PROGRESS.md & git commit ("feat(scope): ... [Task-XXX]")
         E-->>-C: Completion summary
+
+        loop Review (up to 2 rounds)
+            C->>+R: Spawn reviewer (diff + acceptance criteria)
+            R->>FS: Run verification gate & inspect diff
+            opt FAIL (behavioral defect)
+                R->>FS: Add x-failing test proof
+            end
+            R-->>-C: Verdict (PASS / FAIL + concrete notes)
+            opt FAIL
+                C->>+E: Fix review findings (fresh context)
+                E->>FS: Fix, re-run gate, commit & update PROGRESS.md
+                E-->>-C: Fix summary
+            end
+        end
+        Note over C: If still failing after 2 rounds: split task or escalate
     end
 
-    C-->>H: COMPLETE
+    C-->>U: &lt;promise&gt;COMPLETE&lt;/promise&gt;
 ```
 
-## Features
+---
 
-- 🤝 **Automatic handoffs** - Agents pass control automatically with fresh context
-- 📝 **Progress file and filesystem memory** - Fresh context every iteration via `PROGRESS.md` and `git`
-- 🌐 **Language agnostic** - Works with any programming language/stack
-- ⚛️ **Atomic tasks** - One task per iteration, committed immediately
-- 🔄 **Context reset** - Avoids context pollution, uses filesystem as memory
-- 🔍 **Built-in review** - Reviewer subagent verifies every task before moving on
-- ✅ **Code that lasts** - Maintainable code with tests and quality checks at every iteration
+## Available Plugin
+
+| Plugin | Description |
+|---|---|
+| [`ralph`](plugins/ralph/README.md) | Autonomous Ralph Loop workflow: planning and execution skills plus four specialized agents (`ralph-planner`, `ralph-coordinator`, `ralph-executor`, `ralph-reviewer`). |
+
+### Skills
+
+| Skill | Purpose |
+|---|---|
+| `ralph-plan` | Turn requirements into an actionable `PRD.md` (with file-scoped atomic tasks and acceptance criteria) and initialize `PROGRESS.md`. |
+| `ralph-loop` | Run the autonomous execution loop from `PRD.md` and `PROGRESS.md`, coordinating executors and independent reviews until `<promise>COMPLETE</promise>`. |
+
+### Agents
+
+| Agent | Role |
+|---|---|
+| `ralph-planner` | Interactive planner that breaks requirements into atomic, verifiable tasks in `PRD.md`, initializes `PROGRESS.md`, and offers the `Start Ralph Loop` handoff. |
+| `ralph-coordinator` | Orchestrator that reads `PRD.md` and `PROGRESS.md`, schedules serial or parallel file-disjoint tasks, drives the 2-round review loop, and signals `<promise>COMPLETE</promise>`. |
+| `ralph-executor` | Fresh-context implementer that completes one task, runs the repository's local verification gate, updates `PROGRESS.md`, and creates a Conventional Commit (`feat(scope): ... [Task-XXX]`). |
+| `ralph-reviewer` | Independent verifier that runs the verification gate, inspects the diff against `PRD.md` acceptance criteria, writes an x-failing test proof on `FAIL`, and returns a `PASS`/`FAIL` verdict. |
+
+---
 
 ## Compatibility
 
-- 🖥️ **VS Code Copilot** - save agents in the workspace `.github/agents` or [customize your settings.json](#Installation)
-- 🤖 **Copilot CLI** - save agents in workspace `.github/agents` or in global `~/.copilot/agents`
+| Capability | Claude Code | Copilot CLI | VS Code Copilot | Codex CLI | opencode | pi | OMP | Antigravity |
+|---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|
+| Skills (`ralph-plan`, `ralph-loop`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Agents (`ralph-*`) | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Native marketplace install | ✅ | ✅ | ✅ | 🟡 plugins (skills); agents via `make install` | — (`make install`) | ✅ (`pi install`) | ✅ | — (`make install`) |
 
-## Setup
+> **VS Code Copilot uses the native plugin system:** VS Code Copilot now natively supports marketplace plugins via `chat.plugins.marketplaces` / `@agentPlugins` and automatically loads plugins installed by GitHub Copilot CLI. Legacy manual `.agent.md` file copying and `chat.agentFilesLocations` configuration are no longer needed.
 
-### Installation
+See [docs/compatibility.md](docs/compatibility.md) for how each harness loads manifests, skills, agents, and model/effort tiers.
 
-1. Clone repository and copy agent files to your project:
+---
 
-```bash
-git clone git@github.com:giocaizzi/ralph-copilot.git
-cp ralph-copilot/agents/*.agent.md <your_project>/.github/agents/
-```
+## Quickstart Install
 
-2. Restart VSCode/Copilot CLI
+| Harness | Install |
+|---|---|
+| Claude Code | `claude plugin marketplace add giocaizzi/ralph-copilot`, then `claude plugin install ralph@ralph-copilot` |
+| GitHub Copilot CLI | `copilot plugin marketplace add giocaizzi/ralph-copilot`, then `copilot plugin install ralph@ralph-copilot` |
+| VS Code Copilot | Add `"chat.plugins.marketplaces": ["giocaizzi/ralph-copilot"]` and install `ralph` from `@agentPlugins` — or install via Copilot CLI (VS Code loads Copilot CLI plugins natively) |
+| Codex CLI | `codex plugin marketplace add giocaizzi/ralph-copilot`, `codex plugin add ralph@ralph-copilot`, plus `make install HARNESS=codex` from a clone for agents |
+| opencode | `make install HARNESS=opencode` from a clone |
+| pi | `pi install git:github.com/giocaizzi/ralph-copilot` |
+| OMP | `omp plugin marketplace add giocaizzi/ralph-copilot`, then `omp plugin install ralph@ralph-copilot` |
+| Antigravity | `make install HARNESS=antigravity` from a clone |
 
-3. Verify agents are available:
-   - Open Command Palette (`Cmd+Shift+P` / `Ctrl+Shift+P`)
-   - Type "Select Agent"
-   - Should see: `RalphPlanner`, `RalphCoordinator`
+Full install, update, local checkout development, and verification instructions: [docs/install.md](docs/install.md).
 
-> 💡 **Tip — use Ralph globally across all your projects**
->
-> *VSCode*:
-> Instead of copying agent files per project, point VS Code to your local clone of this repo once via
-> [![VS Code setting chat.agentFilesLocations](https://img.shields.io/badge/VS%20Code-chat.agentFilesLocations-007ACC?style=flat&logo=visualstudiocode&logoColor=white)](vscode://settings/chat.agentFilesLocations)
-> and the agents will be available everywhere.
->
-> ```jsonc
-> // settings.json
-> "chat.agentFilesLocations": {
->     "/your/path/to/ralph-copilot": true
-> }
-> ```
->
-> *Copilot CLI*
-> Save your agents in the global folder `~/.copilot/agents`
+---
 
-## Usage
+## Quick Usage
 
-### Quick Start
-
-1. **Create PRD** with `RalphPlanner` agent:
-
+1. **Plan your feature** with `/ralph-plan` (or select the `ralph-planner` agent):
+   ```text
+   /ralph-plan Add rate limiting and health checks to the acme/app API
    ```
-   Open VSCode Chat
-   Select: RalphPlanner
-   Prompt: "Create a PRD for [your feature]"
+   Review the generated `PRD.md` and edit tasks, file scopes, or acceptance criteria if needed.
+
+2. **Start the autonomous loop** with `/ralph-loop` (or click the **Start Ralph Loop** handoff to `ralph-coordinator`):
+   ```text
+   /ralph-loop
    ```
 
-2. **Review PRD.md** - Edit as needed
+3. **Monitor progress** via `PROGRESS.md` and `git log`. Each task gets an atomic Conventional Commit (`feat(scope): ... [Task-XXX]`), an independent gate-running review (up to 2 rounds before task split or escalation), and finishes with `<promise>COMPLETE</promise>`.
 
-3. **Start Loop** with `RalphCoordinator` agent:
+---
 
-   ```
-   Select: RalphCoordinator
-   Click: "Start Ralph Loop" handoff button
-   ```
+## Upgrading from v0.1 (Breaking Changes in v2.0)
 
-4. **Let it run** - Agents will:
-   - Pick tasks from PRD.md
-   - Execute them
-   - Update PROGRESS.md
-   - Commit changes
-   - Review, test and run quality checks
-   - Repeat until done
+Version `2.0.0` moves `ralph-copilot` from four manually copied Copilot agent files to a standard multi-harness plugin architecture:
 
-5. **Monitor progress** in PROGRESS.md and git history
+- **Legacy root `agents/*.agent.md` removed:** Remove previously copied `Ralph*.agent.md` files from `<project>/.github/agents/` or `~/.copilot/agents/`, and remove any `"chat.agentFilesLocations"` entry pointing at a `ralph-copilot` clone from VS Code `settings.json`.
+- **Native plugin installation:** Install `ralph@ralph-copilot` via your harness's marketplace (or `make install` / `pi install`). VS Code Copilot picks up marketplace and Copilot CLI plugins natively.
+- **New skills:** Added `/ralph-plan` and `/ralph-loop` so the workflow can be started consistently on every harness.
+- **Prefixed kebab-case agent names:** `RalphPlanner`, `RalphCoordinator`, `RalphExecutor`, and `RalphReviewer` are now `ralph-planner`, `ralph-coordinator`, `ralph-executor`, and `ralph-reviewer`.
+- **Active gate-running review loop:** `ralph-coordinator` now spawns `ralph-reviewer` independently after `ralph-executor` commits. The reviewer executes the repo's verification gate directly, writes an x-failing test proof on behavioral failures, and bounds retries to 2 rounds before splitting or escalating.
+
+Step-by-step migration checklist: [docs/install.md#upgrading-from-v01-to-v20](docs/install.md#upgrading-from-v01-to-v20).
+
+---
+
+## Documentation
+
+- [Architecture](docs/architecture.md) — `PRD.md` and `PROGRESS.md` formats, serial vs parallel file-disjoint dispatch, 2-round review loop, model/effort tiering, and commit conventions.
+- [Compatibility](docs/compatibility.md) — 8-harness support matrix, manifest/skill/agent delivery, VS Code native plugin loading, and parity validation.
+- [Installation & Upgrade Guide](docs/install.md) — install, update, local checkout testing, v0.1 migration, and verification runbook.
 
 ## Credits
 
 Based on:
 
-- [**Ralph Wiggum as a "software engineer"** pattern by Geoffrey Huntley](https://ghuntley.com/ralph/)
+- [**Ralph Wiggum as a "software engineer"** by Geoffrey Huntley](https://ghuntley.com/ralph/)
 - [Ralph](https://github.com/snarktank/ralph)
-- [VSCode Custom Agents Docs](https://code.visualstudio.com/docs/copilot/customization/custom-agents)
-- [Claude Code Ralph Loop](https://github.com/anthropics/claude-code/blob/main/plugins/ralph-wiggum/README.md)
+- [Claude Code Plugins](https://code.claude.com/docs/en/plugins) & [Agent Skills Standard](https://agentskills.io/specification)
+- [GitHub Copilot CLI Plugins](https://docs.github.com/en/copilot/concepts/agents/copilot-cli/about-cli-plugins) & [VS Code Agent Plugins](https://code.visualstudio.com/docs/copilot/customization/agent-plugins)
 
 ## License
 
