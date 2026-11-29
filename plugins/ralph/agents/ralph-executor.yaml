@@ -1,0 +1,14 @@
+# Overrides for harnesses that do not read agents/ralph-executor.md as-is (make build).
+copilot:
+  user-invocable: false
+  tools:
+    - vscode
+    - execute
+    - read
+    - edit
+    - search
+    - web
+    - todo
+    - skill
+codex:
+  model_reasoning_effort: medium

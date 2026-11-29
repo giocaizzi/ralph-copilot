@@ -1,0 +1,12 @@
+# Overrides for harnesses that do not read agents/ralph-reviewer.md as-is (make build).
+copilot:
+  user-invocable: false
+  tools:
+    - read
+    - edit
+    - search
+    - web
+    - execute
+    - skill
+codex:
+  model_reasoning_effort: medium
