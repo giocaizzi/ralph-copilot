@@ -120,8 +120,8 @@ make -C ~/.local/share/ralph-copilot install HARNESS=opencode
 ```
 
 ### Verify
-- Run `opencode debug skill` and confirm `ralph-plan` and `ralph-loop` are listed.
-- Run `opencode agent list` and confirm `ralph-planner`, `ralph-coordinator`, `ralph-executor`, and `ralph-reviewer` are listed.
+- Confirm `~/.config/opencode/skills/ralph-{plan,loop}/SKILL.md` exist (`node scripts/install.mjs --check opencode`).
+- Run `opencode debug agents` and confirm `ralph-planner`, `ralph-coordinator`, `ralph-executor`, and `ralph-reviewer` are listed.
 
 ---
 
